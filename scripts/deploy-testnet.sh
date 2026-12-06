@@ -15,25 +15,29 @@ cd "$ROOT"
 
 export PATH="${HOME}/.gno/bin:${PATH}"
 KEY="${TESTNET_KEY:-uplift-testnet}"
+KEY_HOME="${TESTNET_KEY_HOME:-$ROOT/.testnet-keybase}"
 REMOTE="${TESTNET_REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
 CHAIN="${TESTNET_CHAINID:-onyx-1}"
 PW="${TESTNET_KEY_PASSWORD:-}"
+if [[ -z "$PW" && -f "$KEY_HOME/passphrase" ]]; then
+  PW="$(<"$KEY_HOME/passphrase")"
+fi
 
 if ! command -v gnokey >/dev/null; then
   echo "gnokey is not on PATH"
   exit 1
 fi
 
-if ! gnokey list 2>/dev/null | grep -E -q "[0-9]+\\. ${KEY} \\("; then
-  echo "no local key named ${KEY}."
-  echo "create one, then fund it from the faucet. do not commit the mnemonic."
-  echo "  gnokey add ${KEY}"
-  echo "  gnokey list"
+if ! gnokey list -home "$KEY_HOME" 2>/dev/null | grep -E -q "[0-9]+\\. ${KEY} \\("; then
+  echo "no local key named ${KEY} in ${KEY_HOME}."
+  echo "create one there, then fund it from the faucet. do not commit the mnemonic."
+  echo "  gnokey add ${KEY} -home ${KEY_HOME}"
+  echo "  gnokey list -home ${KEY_HOME}"
   echo "  open https://faucet.gno.land and request ugnot for that g1 address on ${CHAIN}"
   exit 1
 fi
 
-ADDR="$(gnokey list | awk -v n="$KEY" '
+ADDR="$(gnokey list -home "$KEY_HOME" | awk -v n="$KEY" '
   $0 ~ ("[0-9]+\\. " n " \\(") {
     for (i = 1; i <= NF; i++) if ($i ~ /^g1/) { print $i; exit }
   }
@@ -89,6 +93,7 @@ if [[ -n "$PW" ]]; then
     -max-deposit 8000000ugnot \
     -chainid "$CHAIN" \
     -remote "$REMOTE" \
+    -home "$KEY_HOME" \
     -insecure-password-stdin \
     "$KEY"
 else
@@ -100,6 +105,7 @@ else
     -max-deposit 8000000ugnot \
     -chainid "$CHAIN" \
     -remote "$REMOTE" \
+    -home "$KEY_HOME" \
     "$KEY"
 fi
 

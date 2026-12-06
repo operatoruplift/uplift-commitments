@@ -1,5 +1,6 @@
 .gno/
 .env
 *.mnemonic
+.testnet-keybase/
 demo/out/
 .DS_Store
