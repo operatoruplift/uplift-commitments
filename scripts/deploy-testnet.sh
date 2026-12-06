@@ -57,7 +57,9 @@ echo "remote  ${REMOTE}"
 bal="$(gnokey query "bank/balances/${ADDR}" -remote "$REMOTE" || true)"
 echo "balance:"
 echo "$bal"
-ugnot="$(printf '%s\n' "$bal" | sed -n 's/.*"amount":"\([0-9][0-9]*\)".*/\1/p' | head -1)"
+ugnot="$(printf '%s\n' "$bal" | sed -n \
+  -e 's/.*"amount":"\([0-9][0-9]*\)".*/\1/p' \
+  -e 's/.*"\([0-9][0-9]*\)ugnot".*/\1/p' | head -1)"
 if [[ -z "$ugnot" || "$ugnot" == "0" ]]; then
   echo
   echo "the key has no ugnot yet. request testnet ugnot, then rerun this script."
@@ -88,9 +90,9 @@ if [[ -n "$PW" ]]; then
   printf '%s\n' "$PW" | gnokey maketx addpkg \
     -pkgpath "$PKG" \
     -pkgdir "$stage/commitments" \
-    -gas-fee 1000000ugnot \
-    -gas-wanted 10000000 \
-    -max-deposit 8000000ugnot \
+    -gas-fee 100000ugnot \
+    -gas-wanted 45000000 \
+    -max-deposit 20000000ugnot \
     -chainid "$CHAIN" \
     -remote "$REMOTE" \
     -home "$KEY_HOME" \
@@ -100,9 +102,9 @@ else
   gnokey maketx addpkg \
     -pkgpath "$PKG" \
     -pkgdir "$stage/commitments" \
-    -gas-fee 1000000ugnot \
-    -gas-wanted 10000000 \
-    -max-deposit 8000000ugnot \
+    -gas-fee 100000ugnot \
+    -gas-wanted 45000000 \
+    -max-deposit 20000000ugnot \
     -chainid "$CHAIN" \
     -remote "$REMOTE" \
     -home "$KEY_HOME" \

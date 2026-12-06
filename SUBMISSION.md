@@ -13,12 +13,12 @@ A gno.land realm for Operator Uplift goal pools. People lock a testnet GRC20 com
 ## what to submit
 
 - Public repo: https://origin.cursor.com/git/operator-uplift/uplift-commitments.git (MIT). Origin leaves it private until the owner shares it. README explains what it does and how to use it.
-- Realm: `gno.land/r/<deployer address>/commitments` on onyx-1 once `./scripts/deploy-testnet.sh` has been run with a faucet-funded key. Local module path used by the tests is `gno.land/r/uplift/commitments`.
-- Demo: `./demo/walkthrough.sh`, then the gnoweb page. `demo/walkthrough.webm` records that page. The spoken script is in the README.
+- Realm: `gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments` on onyx-1. gnoweb: https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments . The demo pool is https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-demo . Local tests still use `gno.land/r/uplift/commitments`.
+- Demo: `./demo/walkthrough.sh` on a local chain, plus the live onyx pool above. `demo/walkthrough.webm` records the local gnoweb page. The spoken script is in the README.
 - Tests: `gno test ./realms/commitments`
 
 ## still needed from the owner
 
-The onyx faucet uses a captcha, so this environment cannot fund a fresh key. The owner creates `uplift-testnet`, requests ugnot at https://faucet.gno.land for network onyx-1, and runs `./scripts/deploy-testnet.sh`. Then they call `Init` with a treasury address and a verifier address. The script prints both commands.
+The onyx realm is deployed and the `onyx-demo` pool has one deposit and one recorded proof. Settlement waits until the deadline, about one day after the open.
 
 Origin keeps a published repo private until the owner shares it. The hackathon needs a public repo, so the owner turns on public access or mirrors the repo to a public host.

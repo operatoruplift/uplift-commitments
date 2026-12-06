@@ -125,6 +125,30 @@ Chain id `dev`, remote `http://127.0.0.1:26657`.
 
 ## deploy on the testnet
 
+The live realm is on onyx-1.
+
+| | |
+| --- | --- |
+| realm path | `gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments` |
+| gnoweb | https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments |
+| demo pool | https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-demo |
+| chain id | `onyx-1` |
+| remote | `https://rpc.onyx.testnets.gno.land:443` |
+
+For this demo the same testnet address is the admin, the treasury, and the verifier. The pool `onyx-demo` has one deposit of 10 UPLIFT and one passed day (`onyx-demo-day-0`). The deadline is one day after the open, so it is not settled yet.
+
+Transaction hashes, with the chain query for each:
+
+| step | hash | query |
+| --- | --- | --- |
+| addpkg | `UjxpDQ2VnjzSoi51Ta6GTWBVy+FYsAca9fAwJ81LDLY=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x523c690d0d959e3cd2a22e754dae864d6055cbe158b0071af5f03027cd4b0cb6 |
+| Init | `dA7tDXi0eBwfrdchHWVr/ypYNh+I0I2rF82/cZqPAMs=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x740eed0d78b4781c1fadd7211d656bff2a58361f88d08dab17cdbf719a8f00cb |
+| OpenPool | `PsPex/ss4fkvM3aDck8+V0RQcBFd8OOVsvR6tTn4nTw=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x3ec3dec7fb2ce1f92f337683724f3e57445070115df0e395b2f47ab539f89d3c |
+| Mint | `4bg8r+6AcVIR64rSttvTlYP2YyZJ5qbwBJEhh1uzIbY=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xe1b83cafee80715211eb8ad2b6dbd39583f6632649e6a6f0049121875bb321b6 |
+| Approve | `4jEXuv9YG9lbWdtzp3z6kWVkwMHSoWGMEEGaiLS3ky4=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xe23117baff581bd95b59db73a77cfa916564c0c1d2a1618c10419a88b4b7932e |
+| CreateCommitment | `D/ASR134qYDiIEfiw0CVn40TGoDGqeIKY2kKiwvMeks=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x0ff012475df8a980e22047e2c340959f8d131a80c6a9e20a63690a8b0bcc7a4b |
+| RecordProof | `NhoAUvmgr5ZV3vIXNbc8on+8MlUe7ktLQ0qE8qdbAwM=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x361a0052f9a0af9655def21735b73ca27fbc32551eee4b4b434a84f2a75b0303 |
+
 Onyx is the current testnet.
 
 | | |
@@ -152,7 +176,7 @@ gnokey maketx call \
   -func Init \
   -args "<treasury g1>" \
   -args "<verifier g1>" \
-  -gas-fee 200000ugnot -gas-wanted 8000000 \
+  -gas-fee 80000ugnot -gas-wanted 25000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 \
   uplift-testnet
 ```
