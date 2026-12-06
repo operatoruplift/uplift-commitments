@@ -123,6 +123,8 @@ Chain id `dev`, remote `http://127.0.0.1:26657`.
 
 `demo/walkthrough.webm` is a recording of the gnoweb pool after that script: the settled pool, Alice's 19.6 claim, and Bob's missed day.
 
+`demo/hackathon-demo.mp4` is the submission video (2 minutes 14 seconds). It shows the live onyx realm, then a full commitment deposit lifecycle on that same testnet: open, join, a miss that cannot be flipped, settle, claim, and the treasury fee. Captions are on screen, with a voiceover.
+
 ## deploy on the testnet
 
 The live realm is on onyx-1.

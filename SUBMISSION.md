@@ -14,7 +14,7 @@ A gno.land realm for Operator Uplift goal pools. People lock a testnet GRC20 com
 
 - Public repo: https://origin.cursor.com/git/operator-uplift/uplift-commitments.git (MIT). Origin leaves it private until the owner shares it. README explains what it does and how to use it.
 - Realm: `gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments` on onyx-1. gnoweb: https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments . The demo pool is https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-demo . Local tests still use `gno.land/r/uplift/commitments`.
-- Demo: `./demo/walkthrough.sh` on a local chain, plus the live onyx pool above. `demo/walkthrough.webm` records the local gnoweb page. The spoken script is in the README.
+- Demo video: `demo/hackathon-demo.mp4` (2 minutes 14 seconds). It shows the live onyx realm and a full commitment deposit lifecycle. `./demo/walkthrough.sh` is the local chain version. The spoken script is in the README.
 - Tests: `gno test ./realms/commitments`
 
 ## still needed from the owner
