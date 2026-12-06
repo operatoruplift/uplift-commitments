@@ -1,0 +1,5 @@
+.gno/
+.env
+*.mnemonic
+demo/out/
+.DS_Store

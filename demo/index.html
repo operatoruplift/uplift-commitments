@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>uplift commitments</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --paper: #f6f1e7;
+      --card: #fffaf2;
+      --line: #e2d8c8;
+      --accent: #8a3d2f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 18px/1.5 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+    h1 { font-size: 2.4rem; line-height: 1.1; margin: 0 0 0.5rem; }
+    h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
+    p, li { color: var(--ink); }
+    .lede { font-size: 1.15rem; color: var(--muted); }
+    a { color: var(--accent); }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.75rem;
+      margin: 1.5rem 0;
+    }
+    .split div {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+    .split strong { display: block; font-size: 1.4rem; }
+    .split span { color: var(--muted); font-size: 0.95rem; }
+    ol { padding-left: 1.2rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; }
+    footer { margin-top: 2rem; color: var(--muted); font-size: 0.95rem; }
+    @media (max-width: 640px) {
+      .split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>uplift commitments</h1>
+    <p class="lede">A shared goal, a testnet commitment deposit, and a payout you pull yourself.</p>
+    <p>People lock the same test deposit on one goal. A verifier records one photo-proof verdict per person per day. A miss stays a miss. After the deadline, anyone can settle, and each person claims their own payout.</p>
+    <div class="split">
+      <div><strong>96%</strong><span>of missed deposits, split by finishers</span></div>
+      <div><strong>4%</strong><span>of missed deposits, to the treasury</span></div>
+      <div><strong>64</strong><span>people at most in one pool</span></div>
+    </div>
+    <h2>what you do</h2>
+    <ol>
+      <li>Mint test UPLIFT and approve the escrow address.</li>
+      <li>Join a pool with the same deadline the opener set.</li>
+      <li>The verifier records a hash for each day. One record, no rewrite.</li>
+      <li>After the deadline, settle, then claim. Finishers get their deposit back plus a share of what was missed.</li>
+    </ol>
+    <p>The live page for a local chain is <a href="http://127.0.0.1:8888/r/uplift/commitments">gnoweb</a>. Run <code>./demo/walkthrough.sh</code> first so the realm is initialized. On the testnet the path is <code>gno.land/r/&lt;your address&gt;/commitments</code>.</p>
+    <p>This is a testnet commitment deposit. The UPLIFT token is a faucet token for the realm. It is not money.</p>
+    <footer>Operator Uplift. MIT license. Testnet only.</footer>
+  </main>
+</body>
+</html>
