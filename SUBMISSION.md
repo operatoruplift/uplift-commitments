@@ -12,7 +12,7 @@ A gno.land realm for Operator Uplift goal pools. People lock a testnet GRC20 com
 
 ## what to submit
 
-- Public repo: this repository, MIT license. README explains what it does and how to use it.
+- Public repo: https://origin.cursor.com/git/operator-uplift/uplift-commitments.git (MIT). Origin leaves it private until the owner shares it. README explains what it does and how to use it.
 - Realm: `gno.land/r/<deployer address>/commitments` on onyx-1 once `./scripts/deploy-testnet.sh` has been run with a faucet-funded key. Local module path used by the tests is `gno.land/r/uplift/commitments`.
 - Demo: `./demo/walkthrough.sh`, then the gnoweb page. `demo/walkthrough.webm` records that page. The spoken script is in the README.
 - Tests: `gno test ./realms/commitments`
