@@ -160,6 +160,80 @@ func IsFinisher(goalID string, user address) bool {
 	return pool.requiredProofDays > 0 && commitment.proofsPassed >= pool.requiredProofDays
 }
 
+// PreviewClaimable is the amount user would claim if the pool were settled
+// now. After settlement it is the stored claim, which is what Claim sends.
+func PreviewClaimable(goalID string, user address) int64 {
+	return previewResult(goalID).pay[user]
+}
+
+// PreviewTreasury is the treasury share for a settlement now, or the stored
+// share after Settle.
+func PreviewTreasury(goalID string) int64 {
+	return previewResult(goalID).treasury
+}
+
+// PreviewFinisherCount is how many people have passed every required day.
+func PreviewFinisherCount(goalID string) int {
+	return previewResult(goalID).finisherCount
+}
+
+// PreviewMissedTotal is the deposits of people who have not finished.
+// When nobody has finished it is the whole pool.
+func PreviewMissedTotal(goalID string) int64 {
+	return previewResult(goalID).missed
+}
+
+// PreviewNobodyFinished reports the nobody-finished rule for a settlement now.
+func PreviewNobodyFinished(goalID string) bool {
+	return previewResult(goalID).nobodyFinished
+}
+
+// Standing is the scoreboard label for a person in a pool.
+// finisher, short, in progress, missed, or not joined.
+func Standing(goalID string, user address) string {
+	pool := pools[goalID]
+	commitment := commitmentOf(goalID, user)
+	if pool == nil || !pool.opened || commitment == nil || !commitment.joined {
+		return "not joined"
+	}
+	return standingOf(pool, commitment)
+}
+
+func previewResult(goalID string) settlement {
+	pool := poolMust(goalID)
+	if !pool.settled {
+		return computeSettlement(goalID)
+	}
+	pay := map[address]int64{}
+	if bucket := claimable[goalID]; bucket != nil {
+		for _, user := range participants[goalID] {
+			if amount := bucket[user]; amount != 0 {
+				pay[user] = amount
+			}
+		}
+	}
+	return settlement{
+		pay:            pay,
+		treasury:       pool.treasuryAccrued,
+		finisherCount:  pool.finisherCount,
+		missed:         pool.missedTotal,
+		nobodyFinished: pool.nobodyFinished,
+	}
+}
+
+func standingOf(pool *Pool, commitment *Commitment) string {
+	if commitment.proofsPassed >= pool.requiredProofDays {
+		return "finisher"
+	}
+	if pool.settled {
+		return "missed"
+	}
+	if commitment.proofsRecorded >= pool.requiredProofDays {
+		return "short"
+	}
+	return "in progress"
+}
+
 func PoolCount() int { return len(poolOrder) }
 
 func PoolAt(index int) string {

@@ -9,13 +9,13 @@
 // as a pass.
 //
 // After the deadline anyone may settle. Settle does not move tokens. It writes
-// a pull payment for each person. Finishers later claim their own deposit back
-// plus a pro-rata share of 96 percent of the deposits from people who did not
-// finish. 4 percent of those missed deposits, plus integer-division dust, is
-// pulled to the treasury. If nobody finished, each person can claim 96 percent
-// of their own deposit and the treasury receives the rest. Claims are pull
-// payments: each person calls Claim for themselves, and ClaimTreasury pays the
-// treasury address, never the caller.
+// a claim for each person. Finishers later claim their own deposit back plus a
+// pro-rata share of 96 percent of the deposits from people who did not finish.
+// 4 percent of those missed deposits, plus integer-division dust, goes to the
+// treasury. If nobody finished, each person can claim 96 percent of their own
+// deposit and the treasury receives the rest. Each person calls Claim for
+// themselves, and ClaimTreasury sends to the treasury address, never the caller.
+// Render is the public scoreboard. Preview reads the same settlement math.
 package commitments
 
 import (
@@ -275,24 +275,31 @@ func RecordProof(cur realm, goalID string, user address, day int, verdictHash st
 	)
 }
 
-// Settle freezes the pool and writes pull-payment amounts. Anyone may call
-// it once the deadline has passed. A second call aborts and moves nothing.
-func Settle(cur realm, goalID string) {
-	mustReady()
-	pool := poolMust(goalID)
-	if time.Now().Unix() < pool.deadline {
-		panic("too early")
-	}
-	if pool.settled {
-		panic("already settled")
-	}
+// settlement is the claim map for one pool. The map omits people whose claim
+// is zero. The sum of claims plus treasury equals the pool's total deposited.
+type settlement struct {
+	pay            map[address]int64
+	treasury       int64
+	finisherCount  int
+	missed         int64
+	nobodyFinished bool
+}
 
+// computeSettlement is the pure split used by Settle and by the scoreboard
+// preview. An empty pool settles as zeros: nobody locked a deposit, so there
+// is nothing to call a miss. A pool with people and zero finishers returns
+// 96 percent of each deposit to that person.
+func computeSettlement(goalID string) settlement {
+	pool := poolMust(goalID)
 	people := participants[goalID]
 	var finisherDeposits int64
 	var finisherCount int
 	var missed int64
 	for _, user := range people {
 		commitment := commitments[goalID][user]
+		if commitment == nil {
+			panic("missing commitment")
+		}
 		if commitment.proofsPassed >= pool.requiredProofDays {
 			finisherCount++
 			finisherDeposits += commitment.amount
@@ -301,13 +308,14 @@ func Settle(cur realm, goalID string) {
 		}
 	}
 
-	pay := claimBucket(goalID)
+	pay := map[address]int64{}
 	var treasuryAmount int64
-	if finisherCount == 0 {
-		// No finisher exists to receive the 96 percent. Return that share
-		// of each deposit to that person, and send the rest to the treasury.
-		pool.nobodyFinished = true
-		pool.missedTotal = pool.totalDeposited
+	nobody := false
+	if len(people) == 0 {
+		missed = 0
+	} else if finisherCount == 0 {
+		nobody = true
+		missed = pool.totalDeposited
 		var assigned int64
 		for _, user := range people {
 			commitment := commitments[goalID][user]
@@ -317,7 +325,6 @@ func Settle(cur realm, goalID string) {
 		}
 		treasuryAmount = pool.totalDeposited - assigned
 	} else {
-		pool.missedTotal = missed
 		rewardPool := mulDiv(missed, FinisherShareBps, Bps)
 		var assignedRewards int64
 		for _, user := range people {
@@ -335,27 +342,52 @@ func Settle(cur realm, goalID string) {
 	}
 
 	var claimSum int64
-	for _, user := range people {
-		claimSum += pay[user]
+	for _, amount := range pay {
+		claimSum += amount
 	}
-	if claimSum+treasuryAmount != pool.totalDeposited {
+	if claimSum+treasuryAmount != pool.totalDeposited || treasuryAmount < 0 {
 		panic("settlement mismatch")
 	}
-	if treasuryAmount < 0 {
-		panic("settlement mismatch")
+	return settlement{
+		pay:            pay,
+		treasury:       treasuryAmount,
+		finisherCount:  finisherCount,
+		missed:         missed,
+		nobodyFinished: nobody,
+	}
+}
+
+// Settle freezes the pool and writes claim amounts. Anyone may call it once
+// the deadline has passed. At the deadline, joins are already closed. A second
+// call aborts and moves nothing.
+func Settle(cur realm, goalID string) {
+	mustReady()
+	pool := poolMust(goalID)
+	if time.Now().Unix() < pool.deadline {
+		panic("too early")
+	}
+	if pool.settled {
+		panic("already settled")
 	}
 
-	pool.finisherCount = finisherCount
-	pool.treasuryAccrued = treasuryAmount
+	result := computeSettlement(goalID)
+	stored := claimBucket(goalID)
+	for user, amount := range result.pay {
+		stored[user] = amount
+	}
+	pool.finisherCount = result.finisherCount
+	pool.missedTotal = result.missed
+	pool.treasuryAccrued = result.treasury
+	pool.nobodyFinished = result.nobodyFinished
 	pool.settled = true
 	chain.Emit(
 		"PoolSettled",
 		"goal_id", goalID,
 		"caller", callerOf(cur).String(),
-		"finisher_count", strconv.Itoa(finisherCount),
-		"missed_total", strconv.FormatInt(pool.missedTotal, 10),
-		"treasury_amount", strconv.FormatInt(treasuryAmount, 10),
-		"nobody_finished", strconv.FormatBool(pool.nobodyFinished),
+		"finisher_count", strconv.Itoa(result.finisherCount),
+		"missed_total", strconv.FormatInt(result.missed, 10),
+		"treasury_amount", strconv.FormatInt(result.treasury, 10),
+		"nobody_finished", strconv.FormatBool(result.nobodyFinished),
 	)
 }
 
@@ -382,7 +414,7 @@ func Claim(cur realm, goalID string) {
 	if bucket := claimable[goalID]; bucket != nil {
 		amount = bucket[user]
 	}
-	pay(cur, user, amount)
+	sendTo(cur, user, amount)
 	chain.Emit(
 		"Claimed",
 		"goal_id", goalID,
@@ -404,7 +436,7 @@ func ClaimTreasury(cur realm, goalID string) {
 	}
 	pool.treasuryClaimed = true
 	amount := pool.treasuryAccrued
-	pay(cur, treasury, amount)
+	sendTo(cur, treasury, amount)
 	chain.Emit(
 		"TreasuryClaimed",
 		"goal_id", goalID,
@@ -419,7 +451,7 @@ func pullFrom(cur realm, from address, amount int64) {
 	must(teller.TransferFrom(0, cur, from, escrow, amount))
 }
 
-func pay(cur realm, to address, amount int64) {
+func sendTo(cur realm, to address, amount int64) {
 	if amount == 0 {
 		return
 	}
@@ -431,6 +463,8 @@ func pay(cur realm, to address, amount int64) {
 }
 
 func callerOf(cur realm) address {
+	// The preprocessor only allows `cur` or `cross(rlm)` as this argument.
+	// IsCurrent still rejects a realm value that is not the current frame.
 	if !cur.IsCurrent() {
 		panic("spoofed realm")
 	}

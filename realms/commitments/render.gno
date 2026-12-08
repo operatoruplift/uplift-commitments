@@ -5,9 +5,12 @@ package commitments
 import (
 	"strconv"
 	"strings"
+	"time"
+
+	"gno.land/p/nt/markdown/sanitize/v0"
 )
 
-// Render is the gnoweb page for this realm.
+// Render is the gnoweb scoreboard for this realm.
 // The home page lists pools. A pool page is pool/<goal id>.
 func Render(path string) string {
 	path = strings.Trim(path, "/")
@@ -20,40 +23,62 @@ func Render(path string) string {
 	if strings.HasPrefix(path, "pool/") {
 		return renderPool(strings.TrimPrefix(path, "pool/"))
 	}
-	return renderHome() + "\nNo page at `" + path + "`.\n"
+	return renderHome() + "\nNo page at `" + sanitize.InlineCode(path) + "`.\n"
 }
 
 func renderHome() string {
 	var b strings.Builder
 	b.WriteString("# uplift commitments\n\n")
-	b.WriteString("A shared goal pool for a testnet commitment deposit. ")
-	b.WriteString("People lock the same test deposit, a verifier records one photo-proof verdict per day, ")
-	b.WriteString("and after the deadline each person pulls their own payout.\n\n")
-	b.WriteString("Finishers receive their deposit back, plus a pro-rata share of 96 percent of the deposits from people who missed. ")
-	b.WriteString("4 percent of missed deposits, plus any rounding dust, goes to the treasury. ")
-	b.WriteString("A recorded miss cannot be rewritten as a pass.\n\n")
-	b.WriteString("Testnet only. The UPLIFT token is a faucet deposit for this realm. It is not money.\n\n")
-	b.WriteString("- token: " + TokenSymbol + " (" + strconv.Itoa(TokenDecimals) + " decimals)\n")
-	b.WriteString("- token key: " + tokenKey + "\n")
-	b.WriteString("- escrow: " + escrow.String() + "\n")
-	b.WriteString("- admin: " + admin.String() + "\n")
-	b.WriteString("- treasury: " + treasury.String() + "\n")
-	b.WriteString("- verifier: " + verifier.String() + "\n")
-	b.WriteString("- pools: " + strconv.Itoa(len(poolOrder)) + "\n\n")
+	b.WriteString("A public scoreboard for a shared goal. People lock a testnet commitment deposit. ")
+	b.WriteString("A verifier records one photo-proof verdict a day. A miss cannot be rewritten. ")
+	b.WriteString("Finishers get rewarded.\n\n")
+	b.WriteString("> [!NOTE]\n")
+	b.WriteString("> Testnet only. UPLIFT is a faucet token for this realm. It is not money.\n\n")
+	b.WriteString("> [!TIP]\n")
+	b.WriteString("> Finishers get rewarded with their deposit back, plus a pro-rata share of 96 percent of missed deposits. ")
+	b.WriteString("4 percent of missed deposits, plus rounding dust, is the treasury share.\n\n")
+
+	b.WriteString("## the rule\n\n")
+	b.WriteString("| rule | what it means |\n| --- | --- |\n")
+	b.WriteString("| finishers | deposit back, plus 96 percent of missed deposits |\n")
+	b.WriteString("| treasury | 4 percent of missed deposits, plus dust |\n")
+	b.WriteString("| miss | one write per day, and it stays a miss |\n")
+	b.WriteString("| cap | " + strconv.Itoa(MaxParticipants) + " deposits, " + strconv.Itoa(MaxProofDays) + " proof days |\n\n")
+
+	b.WriteString("## this realm\n\n")
+	b.WriteString("| field | detail |\n| --- | --- |\n")
+	b.WriteString("| token | " + TokenSymbol + ", " + strconv.Itoa(TokenDecimals) + " decimals |\n")
+	b.WriteString("| token key | " + sanitize.InlineCode(tokenKey) + " |\n")
+	b.WriteString("| escrow | " + sanitize.InlineCode(escrow.String()) + " |\n")
+	b.WriteString("| admin | " + sanitize.InlineCode(admin.String()) + " |\n")
+	b.WriteString("| treasury | " + sanitize.InlineCode(treasury.String()) + " |\n")
+	b.WriteString("| verifier | " + sanitize.InlineCode(verifier.String()) + " |\n")
+	b.WriteString("| pools | " + strconv.Itoa(len(poolOrder)) + " |\n")
+	b.WriteString("| chain time | " + formatTime(timeNow()) + " |\n\n")
+
+	b.WriteString("## how to join\n\n")
+	b.WriteString("1. Mint test UPLIFT, then Approve the escrow address.\n")
+	b.WriteString("2. CreateCommitment with the same deadline the pool stores.\n")
+	b.WriteString("3. The verifier calls RecordProof once per day. A second call for that day aborts.\n")
+	b.WriteString("4. After the deadline, anyone calls Settle. Each person calls Claim. Anyone calls ClaimTreasury, which sends the treasury share to the treasury address.\n\n")
+
 	if len(poolOrder) == 0 {
-		b.WriteString("No pools yet. Open one with OpenPool(goal id, deadline, required proof days).\n")
+		b.WriteString("## pools\n\nNo pools yet. Open one with OpenPool(goal id, deadline, required proof days).\n")
 		return b.String()
 	}
 	b.WriteString("## pools\n\n")
+	b.WriteString("| goal | status | deposited | people | days | deadline |\n")
+	b.WriteString("| --- | --- | --- | --- | --- | --- |\n")
 	for _, goalID := range poolOrder {
 		pool := pools[goalID]
 		link := realmLink("pool/" + goalID)
-		b.WriteString("- [" + goalID + "](" + link + ")")
-		b.WriteString(" status " + poolStatus(pool))
-		b.WriteString(", deposit " + formatTokens(pool.totalDeposited))
-		b.WriteString(", people " + strconv.Itoa(len(participants[goalID])))
-		b.WriteString(", proof days " + strconv.Itoa(pool.requiredProofDays))
-		b.WriteString("\n")
+		b.WriteString("| [" + goalID + "](" + link + ")")
+		b.WriteString(" | " + poolStatus(pool))
+		b.WriteString(" | " + formatTokens(pool.totalDeposited))
+		b.WriteString(" | " + strconv.Itoa(len(participants[goalID])) + "/" + strconv.Itoa(MaxParticipants))
+		b.WriteString(" | " + strconv.Itoa(pool.requiredProofDays))
+		b.WriteString(" | " + formatTime(pool.deadline))
+		b.WriteString(" |\n")
 	}
 	b.WriteString("\n")
 	return b.String()
@@ -61,67 +86,105 @@ func renderHome() string {
 
 func renderPool(goalID string) string {
 	var b strings.Builder
-	home := realmLink("")
-	b.WriteString("[all pools](" + home + ")\n\n")
+	b.WriteString("[all pools](" + realmLink("") + ")\n\n")
 	pool := pools[goalID]
 	if pool == nil || !pool.opened {
-		b.WriteString("# pool not found\n\n`" + goalID + "` is not an open pool.\n")
+		label := sanitize.InlineCode(goalID)
+		if label == "" {
+			label = "(empty)"
+		}
+		b.WriteString("# pool not found\n\n" + label + " is not an open pool.\n")
 		return b.String()
 	}
+
+	view := previewResult(goalID)
+	people := participants[goalID]
 	b.WriteString("# " + goalID + "\n\n")
-	b.WriteString("- status: " + poolStatus(pool) + "\n")
-	b.WriteString("- deadline: " + strconv.FormatInt(pool.deadline, 10) + "\n")
-	b.WriteString("- required proof days: " + strconv.Itoa(pool.requiredProofDays) + "\n")
-	b.WriteString("- total deposited: " + formatTokens(pool.totalDeposited) + "\n")
-	b.WriteString("- people: " + strconv.Itoa(len(participants[goalID])) + " / " + strconv.Itoa(MaxParticipants) + "\n")
+	b.WriteString(poolBanner(pool, view, len(people)))
+	b.WriteString("## scoreboard\n\n")
+	b.WriteString("| field | detail |\n| --- | --- |\n")
+	b.WriteString("| status | " + poolStatus(pool) + " |\n")
+	b.WriteString("| deadline | " + formatTime(pool.deadline) + " |\n")
+	b.WriteString("| chain time | " + formatTime(timeNow()) + " |\n")
+	b.WriteString("| proof days | " + strconv.Itoa(pool.requiredProofDays) + " |\n")
+	b.WriteString("| deposited | " + formatTokens(pool.totalDeposited) + " |\n")
+	b.WriteString("| people | " + strconv.Itoa(len(participants[goalID])) + " / " + strconv.Itoa(MaxParticipants) + " |\n")
+	b.WriteString("| finishers | " + strconv.Itoa(view.finisherCount) + " |\n")
+	b.WriteString("| missed deposits | " + formatTokens(view.missed) + " |\n")
+	b.WriteString("| treasury share | " + formatTokens(view.treasury))
 	if pool.settled {
-		b.WriteString("- finishers: " + strconv.Itoa(pool.finisherCount) + "\n")
-		b.WriteString("- missed deposits: " + formatTokens(pool.missedTotal) + "\n")
-		b.WriteString("- treasury share: " + formatTokens(pool.treasuryAccrued))
 		if pool.treasuryClaimed {
-			b.WriteString(" (claimed)")
+			b.WriteString(", claimed")
 		} else {
-			b.WriteString(" (unclaimed)")
-		}
-		b.WriteString("\n")
-		if pool.nobodyFinished {
-			b.WriteString("- nobody finished, so each person can pull 96 percent of their own deposit\n")
+			b.WriteString(", not claimed")
 		}
 	}
-	b.WriteString("\n## people\n\n")
-	people := participants[goalID]
+	b.WriteString(" |\n\n")
+
 	if len(people) == 0 {
 		b.WriteString("Nobody has joined. Approve the escrow address, then call CreateCommitment with the same deadline.\n")
 		return b.String()
 	}
+
+	claimHeader := "if settled now"
+	if pool.settled {
+		claimHeader = "claim"
+	}
+	b.WriteString("| person | deposit | days | state | " + claimHeader + " |\n")
+	b.WriteString("| --- | --- | --- | --- | --- |\n")
 	for _, user := range people {
 		commitment := commitments[goalID][user]
-		b.WriteString("- " + user.String())
-		b.WriteString(" deposit " + formatTokens(commitment.amount))
-		b.WriteString(", passed " + strconv.Itoa(commitment.proofsPassed) + "/" + strconv.Itoa(pool.requiredProofDays))
-		b.WriteString(", recorded " + strconv.Itoa(commitment.proofsRecorded))
-		if pool.settled {
-			b.WriteString(", claimable " + formatTokens(ClaimableOf(goalID, user)))
-			if commitment.claimed {
-				b.WriteString(", claimed")
-			} else {
-				b.WriteString(", not claimed")
-			}
+		b.WriteString("| " + user.String())
+		b.WriteString(" | " + formatTokens(commitment.amount))
+		b.WriteString(" | " + dayStrip(goalID, user, pool.requiredProofDays, commitment))
+		b.WriteString(" | " + standingOf(pool, commitment))
+		b.WriteString(" | " + formatTokens(view.pay[user]))
+		if pool.settled && commitment.claimed {
+			b.WriteString(", claimed")
 		}
-		b.WriteString("\n")
+		b.WriteString(" |\n")
+	}
+	b.WriteString("\n")
+
+	b.WriteString("## verdicts\n\n")
+	b.WriteString("The realm stores the verdict string the verifier submitted. It does not recompute it, and it does not see the photo.\n\n")
+	anyProof := false
+	for _, user := range people {
 		for day := 0; day < pool.requiredProofDays; day++ {
 			if !proofSeen(goalID, user, day) {
 				continue
 			}
+			anyProof = true
 			label := "miss"
 			if proofPassed(goalID, user, day) {
 				label = "pass"
 			}
-			b.WriteString("  - day " + strconv.Itoa(day) + " " + label + " hash " + VerdictHash(goalID, user, day) + "\n")
+			b.WriteString("**" + user.String() + "**, day " + strconv.Itoa(day) + ", " + label + "\n\n")
+			b.WriteString(sanitize.CodeBlock(VerdictHash(goalID, user, day)))
+			b.WriteString("\n")
 		}
 	}
-	b.WriteString("\nAfter the deadline anyone can call Settle. Each person then calls Claim. Anyone can call ClaimTreasury, which pays the treasury address.\n")
+	if !anyProof {
+		b.WriteString("No verdicts yet.\n\n")
+	}
+	b.WriteString("After the deadline anyone can call Settle. Each person then calls Claim. Anyone can call ClaimTreasury, which sends the treasury share to the treasury address.\n")
 	return b.String()
+}
+
+func poolBanner(pool *Pool, view settlement, people int) string {
+	if !pool.settled {
+		return "> [!INFO]\n> Not settled. The last column is what each person would claim if Settle were called at this chain time. An open day is not a pass.\n\n"
+	}
+	if people == 0 {
+		return "> [!NOTE]\n> Settled. Nobody joined, so there is nothing to claim.\n\n"
+	}
+	if view.nobodyFinished {
+		return "> [!WARNING]\n> Settled, and nobody finished. Each person can claim 96 percent of their own deposit. The rest is the treasury share.\n\n"
+	}
+	if view.missed == 0 {
+		return "> [!SUCCESS]\n> Settled. Everyone finished, so each person claims exactly their own deposit. The treasury share is zero.\n\n"
+	}
+	return "> [!SUCCESS]\n> Settled. Finishers get rewarded with their deposit back, plus a share of 96 percent of missed deposits.\n\n"
 }
 
 func poolStatus(pool *Pool) string {
@@ -137,7 +200,33 @@ func poolStatus(pool *Pool) string {
 	return "open"
 }
 
+func dayStrip(goalID string, user address, days int, commitment *Commitment) string {
+	if days > 14 {
+		return strconv.Itoa(commitment.proofsPassed) + "/" + strconv.Itoa(days) + " passed"
+	}
+	var b strings.Builder
+	for day := 0; day < days; day++ {
+		if day > 0 {
+			b.WriteString(" ")
+		}
+		if !proofSeen(goalID, user, day) {
+			b.WriteString("open")
+			continue
+		}
+		if proofPassed(goalID, user, day) {
+			b.WriteString("pass")
+		} else {
+			b.WriteString("miss")
+		}
+	}
+	return b.String()
+}
+
 func timeNow() int64 { return ChainTime() }
+
+func formatTime(unix int64) string {
+	return time.Unix(unix, 0).UTC().Format("2006-01-02 15:04:05 UTC")
+}
 
 func realmLink(suffix string) string {
 	web := strings.TrimPrefix(selfPath, "gno.land")
