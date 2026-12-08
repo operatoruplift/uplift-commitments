@@ -45,6 +45,7 @@ Point the existing reviewer at `RecordProof`. Keep the token on testnet until pu
 
 ## links
 
+- Code: https://github.com/operatoruplift/uplift-commitments (private until the owner shares it)
 - Realm: `gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments` on onyx-1
 - gnoweb: https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments
 - Demo pool: https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-demo
