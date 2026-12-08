@@ -172,6 +172,17 @@ call uplift-verifier RecordProof "$goal" "$ALICE" "1" "hash-alice-1" "true"
 call uplift-verifier RecordProof "$goal" "$BOB" "0" "hash-bob-0" "true"
 call uplift-verifier RecordProof "$goal" "$BOB" "1" "hash-bob-1" "false"
 
+alice_preview="$(qeval_int "PreviewClaimable(\"${goal}\", \"${ALICE}\")")"
+bob_preview="$(qeval_int "PreviewClaimable(\"${goal}\", \"${BOB}\")")"
+treasury_preview="$(qeval_int "PreviewTreasury(\"${goal}\")")"
+echo "preview alice    ${alice_preview} (expect 19600000)"
+echo "preview bob      ${bob_preview} (expect 0)"
+echo "preview treasury ${treasury_preview} (expect 400000)"
+if [[ "$alice_preview" != "19600000" || "$bob_preview" != "0" || "$treasury_preview" != "400000" ]]; then
+  echo "preview did not match the 96/4 split"
+  exit 1
+fi
+
 echo "waiting until chain time reaches ${deadline}"
 for _ in $(seq 1 60); do
   now="$(qeval_int 'ChainTime()')"

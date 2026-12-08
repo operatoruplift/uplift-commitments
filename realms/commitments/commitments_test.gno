@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"gno.land/p/nt/markdown/sanitize/v0"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/urequire/v0"
 )
@@ -24,7 +25,7 @@ func setUnix(sec int64) {
 
 func user(name string) address { return testutils.TestAddress(name) }
 
-func expectAbort(_ int, rlm realm, t *testing.T, substr string, fn func()) {
+func expectAbort(t *testing.T, rlm realm, substr string, fn func()) {
 	t.Helper()
 	urequire.AbortsContains(t, rlm, substr, fn)
 }
@@ -33,11 +34,14 @@ func TestNotReady(cur realm, t *testing.T) {
 	if ready {
 		t.Fatal("realm should start uninitialized")
 	}
+	if !contains(Render(""), "not initialized") {
+		t.Fatal(Render(""))
+	}
 	testing.SetRealm(testing.NewUserRealm(adminAddr()))
-	expectAbort(0, cur, t, "invalid address", func() {
+	expectAbort(t, cur, "invalid address", func() {
 		Init(cross(cur), address(""), verifierAddr())
 	})
-	expectAbort(0, cur, t, "not ready", func() {
+	expectAbort(t, cur, "not ready", func() {
 		OpenPool(cross(cur), "early", baseTime+10, 1)
 	})
 }
@@ -104,7 +108,7 @@ func TestHappyPath(cur realm, t *testing.T) {
 	RecordProof(cross(cur), goal, carol, 0, "carol-day-0", false)
 	RecordProof(cross(cur), goal, carol, 1, "carol-day-1", false)
 
-	expectAbort(0, cur, t, "duplicate proof", func() {
+	expectAbort(t, cur, "duplicate proof", func() {
 		RecordProof(cross(cur), goal, carol, 1, "carol-rewrite", true)
 	})
 	if ProofsPassed(goal, carol) != 0 || ProofsRecorded(goal, carol) != 2 {
@@ -118,7 +122,7 @@ func TestHappyPath(cur realm, t *testing.T) {
 	}
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	expectAbort(0, cur, t, "too early", func() {
+	expectAbort(t, cur, "too early", func() {
 		Settle(cross(cur), goal)
 	})
 
@@ -142,11 +146,11 @@ func TestHappyPath(cur realm, t *testing.T) {
 		t.Fatal("settled totals")
 	}
 
-	expectAbort(0, cur, t, "already settled", func() {
+	expectAbort(t, cur, "already settled", func() {
 		Settle(cross(cur), goal)
 	})
 	testing.SetRealm(testing.NewUserRealm(verifierAddr()))
-	expectAbort(0, cur, t, "already settled", func() {
+	expectAbort(t, cur, "already settled", func() {
 		RecordProof(cross(cur), goal, alice, 0, "late", true)
 	})
 
@@ -172,10 +176,10 @@ func TestHappyPath(cur realm, t *testing.T) {
 		t.Fatal("claimed flags")
 	}
 	testing.SetRealm(testing.NewUserRealm(alice))
-	expectAbort(0, cur, t, "already claimed", func() {
+	expectAbort(t, cur, "already claimed", func() {
 		Claim(cross(cur), goal)
 	})
-	expectAbort(0, cur, t, "treasury already claimed", func() {
+	expectAbort(t, cur, "treasury already claimed", func() {
 		ClaimTreasury(cross(cur), goal)
 	})
 
@@ -183,11 +187,17 @@ func TestHappyPath(cur realm, t *testing.T) {
 	if !contains(page, alice.String()) || !contains(page, "26.400000 UPLIFT") || !contains(page, "settled") {
 		t.Fatal(page)
 	}
-	if !contains(page, "miss hash carol-day-1") || !contains(page, "pass hash alice-day-1") {
+	if !contains(page, "miss") || !contains(page, sanitize.CodeBlock("carol-day-1")) {
+		t.Fatal(page)
+	}
+	if !contains(page, "pass") || !contains(page, sanitize.CodeBlock("alice-day-1")) {
+		t.Fatal(page)
+	}
+	if !contains(page, "get rewarded") || !contains(page, "pass pass") {
 		t.Fatal(page)
 	}
 	home := Render("")
-	if !contains(home, goal) || !contains(home, "Testnet only") {
+	if !contains(home, goal) || !contains(home, "Testnet only") || !contains(home, "scoreboard") {
 		t.Fatal(home)
 	}
 }
@@ -338,7 +348,7 @@ func TestProofAfterDeadline(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
 	Mint(cross(cur), 8_000_000)
 	Approve(cross(cur), EscrowAddress(), 8_000_000)
-	expectAbort(0, cur, t, "pool closed", func() {
+	expectAbort(t, cur, "pool closed", func() {
 		CreateCommitment(cross(cur), goal, 8_000_000, deadline)
 	})
 	testing.SetRealm(testing.NewUserRealm(verifierAddr()))
@@ -368,10 +378,10 @@ func TestVerifierRotation(cur realm, t *testing.T) {
 	Approve(cross(cur), EscrowAddress(), 3_000_000)
 	CreateCommitment(cross(cur), goal, 3_000_000, deadline)
 
-	expectAbort(0, cur, t, "not verifier", func() {
+	expectAbort(t, cur, "not verifier", func() {
 		RecordProof(cross(cur), goal, alice, 0, "nope", true)
 	})
-	expectAbort(0, cur, t, "not admin", func() {
+	expectAbort(t, cur, "not admin", func() {
 		SetVerifier(cross(cur), next)
 	})
 
@@ -381,7 +391,7 @@ func TestVerifierRotation(cur realm, t *testing.T) {
 		t.Fatal("verifier")
 	}
 	testing.SetRealm(testing.NewUserRealm(verifierAddr()))
-	expectAbort(0, cur, t, "not verifier", func() {
+	expectAbort(t, cur, "not verifier", func() {
 		RecordProof(cross(cur), goal, alice, 0, "old", true)
 	})
 	testing.SetRealm(testing.NewUserRealm(next))
@@ -417,7 +427,7 @@ func TestPoolFull(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(extra))
 	Mint(cross(cur), 1)
 	Approve(cross(cur), EscrowAddress(), 1)
-	expectAbort(0, cur, t, "pool full", func() {
+	expectAbort(t, cur, "pool full", func() {
 		CreateCommitment(cross(cur), goal, 1, deadline)
 	})
 }
@@ -433,74 +443,74 @@ func TestRejections(cur realm, t *testing.T) {
 	deadline := baseTime + 70
 
 	testing.SetRealm(testing.NewUserRealm(adminAddr()))
-	expectAbort(0, cur, t, "invalid goal", func() {
+	expectAbort(t, cur, "invalid goal", func() {
 		OpenPool(cross(cur), "has space", deadline, 1)
 	})
-	expectAbort(0, cur, t, "zero days", func() {
+	expectAbort(t, cur, "zero days", func() {
 		OpenPool(cross(cur), "days0", deadline, 0)
 	})
-	expectAbort(0, cur, t, "too many days", func() {
+	expectAbort(t, cur, "too many days", func() {
 		OpenPool(cross(cur), "days-many", deadline, MaxProofDays+1)
 	})
-	expectAbort(0, cur, t, "deadline in the past", func() {
+	expectAbort(t, cur, "deadline in the past", func() {
 		OpenPool(cross(cur), "past", baseTime, 1)
 	})
-	expectAbort(0, cur, t, "already ready", func() {
+	expectAbort(t, cur, "already ready", func() {
 		Init(cross(cur), treasuryAddr(), verifierAddr())
 	})
 
 	OpenPool(cross(cur), goal, deadline, 1)
-	expectAbort(0, cur, t, "pool exists", func() {
+	expectAbort(t, cur, "pool exists", func() {
 		OpenPool(cross(cur), goal, deadline, 1)
 	})
-	expectAbort(0, cur, t, "pool not open", func() {
+	expectAbort(t, cur, "pool not open", func() {
 		CreateCommitment(cross(cur), "missing", 1, deadline)
 	})
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Mint(cross(cur), 1_000)
-	expectAbort(0, cur, t, "insufficient allowance", func() {
+	expectAbort(t, cur, "insufficient allowance", func() {
 		CreateCommitment(cross(cur), goal, 1_000, deadline)
 	})
 	Approve(cross(cur), EscrowAddress(), 1_000)
-	expectAbort(0, cur, t, "terms mismatch", func() {
+	expectAbort(t, cur, "terms mismatch", func() {
 		CreateCommitment(cross(cur), goal, 1_000, deadline+1)
 	})
-	expectAbort(0, cur, t, "zero amount", func() {
+	expectAbort(t, cur, "zero amount", func() {
 		CreateCommitment(cross(cur), goal, 0, deadline)
 	})
 	CreateCommitment(cross(cur), goal, 1_000, deadline)
-	expectAbort(0, cur, t, "already joined", func() {
+	expectAbort(t, cur, "already joined", func() {
 		Approve(cross(cur), EscrowAddress(), 1)
 		CreateCommitment(cross(cur), goal, 1, deadline)
 	})
 
 	testing.SetRealm(testing.NewUserRealm(verifierAddr()))
-	expectAbort(0, cur, t, "unknown commitment", func() {
+	expectAbort(t, cur, "unknown commitment", func() {
 		RecordProof(cross(cur), goal, adminAddr(), 0, "hash", true)
 	})
-	expectAbort(0, cur, t, "day out of range", func() {
+	expectAbort(t, cur, "day out of range", func() {
 		RecordProof(cross(cur), goal, alice, 1, "hash", true)
 	})
-	expectAbort(0, cur, t, "invalid verdict", func() {
+	expectAbort(t, cur, "invalid verdict", func() {
 		RecordProof(cross(cur), goal, alice, 0, "", true)
 	})
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	expectAbort(0, cur, t, "not settled", func() {
+	expectAbort(t, cur, "not settled", func() {
 		Claim(cross(cur), goal)
 	})
-	expectAbort(0, cur, t, "not settled", func() {
+	expectAbort(t, cur, "not settled", func() {
 		ClaimTreasury(cross(cur), goal)
 	})
-	expectAbort(0, cur, t, "mint amount", func() {
+	expectAbort(t, cur, "mint amount", func() {
 		Mint(cross(cur), 0)
 	})
-	expectAbort(0, cur, t, "mint amount", func() {
+	expectAbort(t, cur, "mint amount", func() {
 		Mint(cross(cur), MaxMint+1)
 	})
 	testing.SetRealm(testing.NewUserRealm(adminAddr()))
-	expectAbort(0, cur, t, "invalid address", func() {
+	expectAbort(t, cur, "invalid address", func() {
 		SetVerifier(cross(cur), address(""))
 	})
 

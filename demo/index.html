@@ -3,72 +3,443 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>uplift commitments</title>
+  <title>Uplift commitments</title>
+  <meta name="description" content="A Gno scoreboard where people lock a testnet commitment deposit on a shared goal. Finishers get rewarded. A miss cannot be rewritten.">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("uplift-theme");
+        var theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light;
-      --ink: #1c1915;
-      --muted: #5c564c;
-      --paper: #f6f1e7;
-      --card: #fffaf2;
-      --line: #e2d8c8;
-      --accent: #8a3d2f;
+      --bg: #f4efe6;
+      --bg-2: #e8e0d2;
+      --ink: #1c1612;
+      --muted: #5f564c;
+      --card: #fffaf3;
+      --line: #ddd2c2;
+      --accent: #9a3412;
+      --accent-ink: #fff7f2;
+      --good: #166534;
+      --good-bg: #e8f6ee;
+      --miss: #9f1239;
+      --miss-bg: #fde8ee;
+      --open: #57534e;
+      --open-bg: #f5f0e8;
+      --shadow: 0 18px 50px rgba(60, 40, 20, 0.08);
+      --serif: "Liberation Serif", "Iowan Old Style", Palatino, Georgia, serif;
+      --sans: Inter, "Segoe UI", "Liberation Sans", sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #12110e;
+        --bg-2: #1c1915;
+        --ink: #f6f0e6;
+        --muted: #c4b8a8;
+        --card: #221e19;
+        --line: #3d362e;
+        --accent: #f0a070;
+        --accent-ink: #2a140c;
+        --good: #86efac;
+        --good-bg: #143024;
+        --miss: #fda4af;
+        --miss-bg: #3f1420;
+        --open: #d6d3d1;
+        --open-bg: #2a2622;
+        --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #12110e;
+      --bg-2: #1c1915;
+      --ink: #f6f0e6;
+      --muted: #c4b8a8;
+      --card: #221e19;
+      --line: #3d362e;
+      --accent: #f0a070;
+      --accent-ink: #2a140c;
+      --good: #86efac;
+      --good-bg: #143024;
+      --miss: #fda4af;
+      --miss-bg: #3f1420;
+      --open: #d6d3d1;
+      --open-bg: #2a2622;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4efe6;
+      --bg-2: #e8e0d2;
+      --ink: #1c1612;
+      --muted: #5f564c;
+      --card: #fffaf3;
+      --line: #ddd2c2;
+      --accent: #9a3412;
+      --accent-ink: #fff7f2;
+      --good: #166534;
+      --good-bg: #e8f6ee;
+      --miss: #9f1239;
+      --miss-bg: #fde8ee;
+      --open: #57534e;
+      --open-bg: #f5f0e8;
+      --shadow: 0 18px 50px rgba(60, 40, 20, 0.08);
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font: 18px/1.5 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+      font: 17px/1.55 var(--sans);
       color: var(--ink);
-      background: var(--paper);
+      background:
+        radial-gradient(1200px 500px at 90% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
+        var(--bg);
     }
-    main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
-    h1 { font-size: 2.4rem; line-height: 1.1; margin: 0 0 0.5rem; }
-    h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
-    p, li { color: var(--ink); }
-    .lede { font-size: 1.15rem; color: var(--muted); }
     a { color: var(--accent); }
-    .split {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 0.75rem;
-      margin: 1.5rem 0;
+    a:hover { text-decoration-thickness: 2px; }
+    .wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.1rem 0;
     }
-    .split div {
+    .brand { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; color: inherit; }
+    .mark {
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 0.7rem;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      font-family: var(--serif);
+      font-weight: 700;
+    }
+    .brand strong { display: block; font-size: 0.98rem; letter-spacing: -0.01em; }
+    .brand span { display: block; color: var(--muted); font-size: 0.78rem; }
+    nav { display: flex; align-items: center; gap: 0.9rem; }
+    nav a { color: var(--ink); text-decoration: none; font-size: 0.92rem; }
+    nav a:hover { color: var(--accent); }
+    button.theme {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 0.4rem 0.75rem;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.theme:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.5rem;
+      align-items: stretch;
+      padding: 1.2rem 0 2.5rem;
+    }
+    .eyebrow {
+      display: inline-flex;
+      gap: 0.45rem;
+      align-items: center;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.4rem, 5vw, 4.3rem);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      margin: 0.45rem 0 0.8rem;
+      font-weight: 700;
+    }
+    .lede { font-size: 1.12rem; color: var(--muted); max-width: 38rem; margin: 0 0 1.2rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.3rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 0.7rem 1rem;
+      font-weight: 600;
+    }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); }
+    .btn.ghost { border: 1px solid var(--line); color: var(--ink); background: var(--card); }
+    .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; max-width: 28rem; }
+    .facts div strong { display: block; font-family: var(--serif); font-size: 1.55rem; }
+    .facts div span { color: var(--muted); font-size: 0.86rem; }
+    .board {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 0.9rem 1rem;
+      border-radius: 1.3rem;
+      box-shadow: var(--shadow);
+      padding: 1rem 1rem 0.8rem;
     }
-    .split strong { display: block; font-size: 1.4rem; }
-    .split span { color: var(--muted); font-size: 0.95rem; }
-    ol { padding-left: 1.2rem; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; }
-    footer { margin-top: 2rem; color: var(--muted); font-size: 0.95rem; }
-    @media (max-width: 640px) {
-      .split { grid-template-columns: 1fr; }
+    .board header, .person, .split {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.8rem;
+      align-items: baseline;
+    }
+    .board header p, .kicker { margin: 0; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+    .board h2 { font-family: var(--serif); font-size: 1.35rem; margin: 0.15rem 0 0.8rem; }
+    .person {
+      border-top: 1px solid var(--line);
+      padding: 0.75rem 0;
+      align-items: center;
+    }
+    .who { font-weight: 700; }
+    .meta { color: var(--muted); font-size: 0.86rem; }
+    .amt { font-family: var(--mono); font-size: 0.92rem; }
+    .pills { display: flex; gap: 0.3rem; margin-top: 0.3rem; }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      padding: 0.15rem 0.45rem;
+    }
+    .pill.pass { background: var(--good-bg); color: var(--good); }
+    .pill.miss { background: var(--miss-bg); color: var(--miss); }
+    .pill.open { background: var(--open-bg); color: var(--open); }
+    .treasury {
+      display: flex;
+      justify-content: space-between;
+      background: var(--bg-2);
+      border-radius: 0.8rem;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.92rem;
+    }
+    section { padding: 0.4rem 0 2.2rem; }
+    h3 { font-family: var(--serif); font-size: 2rem; margin: 0 0 0.6rem; letter-spacing: -0.02em; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      padding: 1rem 1.05rem 1.1rem;
+    }
+    .card h4 { margin: 0 0 0.35rem; font-size: 1rem; }
+    .card p, .card li { color: var(--muted); }
+    ol.flow { margin: 0; padding-left: 1.15rem; }
+    ol.flow li { margin: 0.35rem 0; }
+    .live { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .live a.card { text-decoration: none; color: inherit; display: block; }
+    .live a.card:hover { border-color: var(--accent); }
+    .status {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      background: var(--open-bg);
+      color: var(--open);
+    }
+    .status.ready { background: var(--good-bg); color: var(--good); }
+    .status.done { background: var(--miss-bg); color: var(--miss); }
+    code { font-family: var(--mono); font-size: 0.86em; }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 1.2rem 0 2rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    @media (max-width: 800px) {
+      .hero, .grid, .live { grid-template-columns: 1fr; }
+      .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; }
+      header { align-items: flex-start; }
+      nav { width: 100%; justify-content: flex-end; }
+      nav a { display: none; }
+      h1 { font-size: 2.5rem; }
+      .person { align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>uplift commitments</h1>
-    <p class="lede">A shared goal, a testnet commitment deposit, and a payout you pull yourself.</p>
-    <p>People lock the same test deposit on one goal. A verifier records one photo-proof verdict per person per day. A miss stays a miss. After the deadline, anyone can settle, and each person claims their own payout.</p>
-    <div class="split">
-      <div><strong>96%</strong><span>of missed deposits, split by finishers</span></div>
-      <div><strong>4%</strong><span>of missed deposits, to the treasury</span></div>
-      <div><strong>64</strong><span>people at most in one pool</span></div>
-    </div>
-    <h2>what you do</h2>
-    <ol>
-      <li>Mint test UPLIFT and approve the escrow address.</li>
-      <li>Join a pool with the same deadline the opener set.</li>
-      <li>The verifier records a hash for each day. One record, no rewrite.</li>
-      <li>After the deadline, settle, then claim. Finishers get their deposit back plus a share of what was missed.</li>
-    </ol>
-    <p>The live page for a local chain is <a href="http://127.0.0.1:8888/r/uplift/commitments">gnoweb</a>. Run <code>./demo/walkthrough.sh</code> first so the realm is initialized. On the testnet the path is <code>gno.land/r/&lt;your address&gt;/commitments</code>.</p>
-    <p>This is a testnet commitment deposit. The UPLIFT token is a faucet token for the realm. It is not money.</p>
-    <footer>Operator Uplift. MIT license. Testnet only.</footer>
-  </main>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#top">
+        <span class="mark">U</span>
+        <span>
+          <strong>Uplift commitments</strong>
+          <span>testnet scoreboard on Gno</span>
+        </span>
+      </a>
+      <nav>
+        <a href="#problem">Problem</a>
+        <a href="#why">Why Gno</a>
+        <a href="#flow">Demo</a>
+        <a href="#live">Live realm</a>
+        <button class="theme" type="button" id="theme" aria-pressed="false">Theme</button>
+      </nav>
+    </header>
+
+    <main id="top">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">Operator Uplift · Gnome Tavern</p>
+          <h1>Lock a deposit. Keep the goal. A miss stays a miss.</h1>
+          <p class="lede">A Gno realm for a shared goal. People lock a testnet commitment deposit. A verifier records one photo-proof verdict a day. Finishers get rewarded with their deposit back, plus a share of what others missed.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments">Open the live realm</a>
+            <a class="btn ghost" href="https://operatoruplift.com">Operator Uplift</a>
+          </div>
+          <div class="facts">
+            <div><strong>2,000+</strong><span>people already in the app</span></div>
+            <div><strong>96 / 4</strong><span>finishers / treasury share</span></div>
+            <div><strong>64</strong><span>deposits in one pool</span></div>
+          </div>
+        </div>
+        <aside class="board" aria-label="Worked example">
+          <header>
+            <p>Worked example</p>
+            <p>local chain</p>
+          </header>
+          <h2>10 in. One finish. 19.6 back.</h2>
+          <div class="person">
+            <div>
+              <div class="who">Alice · finisher</div>
+              <div class="pills"><span class="pill pass">day 0 pass</span><span class="pill pass">day 1 pass</span></div>
+            </div>
+            <div class="amt">19.600000</div>
+          </div>
+          <div class="person">
+            <div>
+              <div class="who">Bob · missed</div>
+              <div class="pills"><span class="pill pass">day 0 pass</span><span class="pill miss">day 1 miss</span></div>
+            </div>
+            <div class="amt">0.000000</div>
+          </div>
+          <div class="treasury">
+            <span>Treasury share</span>
+            <strong>0.400000 UPLIFT</strong>
+          </div>
+          <p class="meta" style="margin: 0.7rem 0 0.2rem;">The second call that would flip Bob's miss aborts. Test UPLIFT only.</p>
+        </aside>
+      </div>
+
+      <section id="problem">
+        <h3>The problem</h3>
+        <div class="grid">
+          <article class="card">
+            <h4>A goal dies in a notes app</h4>
+            <p>People set a goal, miss a few days, and the goal disappears. Operator Uplift already asks for a daily live photo. An AI reviewer checks it and shows its reasoning. The review is off chain. The rule that makes the follow-through concrete was not on Gno.</p>
+          </article>
+          <article class="card">
+            <h4>The rule has to be public</h4>
+            <p>Everyone in a pool locks the same kind of commitment deposit, under the same deadline, for the same number of proof days. One verdict a day. A miss cannot be rewritten as a pass. After the deadline, anyone can settle, and each person claims for themselves.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="why">
+        <h3>Why Gno</h3>
+        <div class="grid">
+          <article class="card">
+            <h4>The page is the record</h4>
+            <p>Gno realms render themselves. <code>Render</code> is the scoreboard: pools, days, verdict strings, and what each person would claim. A judge can open gnoweb and read the pool without a separate web server.</p>
+          </article>
+          <article class="card">
+            <h4>The rules stay readable</h4>
+            <p>Gno reads like Go. The 96/4 split is one function, shared by <code>Settle</code> and the preview. The commitment deposit is a test GRC20. The same rules already exist in the Solidity escrow. This realm is that rule on gno.land.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="flow">
+        <h3>Demo flow</h3>
+        <div class="grid">
+          <article class="card">
+            <h4>On the testnet, already</h4>
+            <ol class="flow">
+              <li>Open the live realm. Two pools are on the home page.</li>
+              <li><code>onyx-cycle</code> is settled. Day 0 is a miss. The person claimed 9.6. The treasury share of 0.4 is claimed.</li>
+              <li><code>onyx-demo</code> is past its deadline and ready to settle. Day 0 passed. Day 1 was never recorded. An open day is not a pass.</li>
+            </ol>
+          </article>
+          <article class="card">
+            <h4>On a local chain, one sitting</h4>
+            <ol class="flow">
+              <li>Run <code>./demo/walkthrough.sh</code>.</li>
+              <li>Alice and Bob each lock 10 test UPLIFT.</li>
+              <li>The verifier passes both of Alice's days and misses Bob's second day.</li>
+              <li>The preview matches the split before anyone settles: 19.6, 0, and 0.4.</li>
+              <li>Alice claims and gets rewarded. Bob claims 0. The treasury receives 0.4. The escrow is empty.</li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <section id="live">
+        <h3>Live on onyx</h3>
+        <div class="live">
+          <a class="card" href="https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-demo">
+            <span class="status ready">ready to settle</span>
+            <h4>onyx-demo</h4>
+            <p>10.000000 UPLIFT locked. 1 of 2 days passed. Deadline 7 Dec 2026, 17:15:27 UTC. Day 1 is still open.</p>
+          </a>
+          <a class="card" href="https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-cycle">
+            <span class="status done">settled, miss stayed</span>
+            <h4>onyx-cycle</h4>
+            <p>One required day, recorded as a miss. Claimed 9.600000. Treasury 0.400000, already claimed. Deadline 6 Dec 2026, 17:34:53 UTC.</p>
+          </a>
+        </div>
+      </section>
+
+      <section id="next">
+        <h3>Impact, and what is next</h3>
+        <div class="grid">
+          <article class="card">
+            <h4>More than 2,000 people already show up</h4>
+            <p>Those people use Operator Uplift. They pick a goal and send a daily live photo. They are not 2,000 on-chain users of this realm. The realm is the public testnet record the app can point at: one verdict string a day, and a commitment deposit with the same 96/4 rule as the Solidity escrow.</p>
+          </article>
+          <article class="card">
+            <h4>Next, still honest</h4>
+            <p>Point the existing reviewer at <code>RecordProof</code>. Keep this token on testnet. A mainnet realm waits until public commitment deposits are actually open in the app. They are not. The owner key is not in this repo, so the onyx page stays the deployed build.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Testnet only. UPLIFT is a faucet token for this realm. It is not money. MIT license. The app is <a href="https://operatoruplift.com">operatoruplift.com</a>. The Solidity spec is <a href="https://github.com/operatoruplift/uplift-avalanche">uplift-avalanche</a>, verified on Avalanche Fuji.</p>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      var button = document.getElementById("theme");
+      function apply(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+        button.textContent = theme === "dark" ? "Light" : "Dark";
+      }
+      apply(document.documentElement.getAttribute("data-theme") || "light");
+      button.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        apply(next);
+        try { localStorage.setItem("uplift-theme", next); } catch (e) {}
+      });
+    })();
+  </script>
 </body>
 </html>

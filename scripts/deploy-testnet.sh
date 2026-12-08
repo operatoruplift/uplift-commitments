@@ -77,8 +77,12 @@ fi
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/commitments"
-for f in commitments.gno token.gno query.gno render.gno muldiv.gno; do
-  cp "realms/commitments/$f" "$stage/commitments/$f"
+for f in realms/commitments/*.gno; do
+  base="$(basename "$f")"
+  case "$base" in
+    *_test.gno) continue ;;
+  esac
+  cp "$f" "$stage/commitments/$base"
 done
 cat > "$stage/commitments/gnomod.toml" << EOF
 module = "${PKG}"
