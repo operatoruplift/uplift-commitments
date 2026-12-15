@@ -40,9 +40,9 @@ The realm holds the token ledger because it created the token. `CreateCommitment
 
 On the live testnet:
 
-1. Open the realm: https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments
-2. Open [`onyx-cycle`](https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-cycle). One required day was recorded as a miss. The pool is settled. The person claimed 9.600000 UPLIFT. The treasury share of 0.400000 UPLIFT is claimed.
-3. Open [`onyx-demo`](https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments:pool/onyx-demo). One person locked 10 UPLIFT. Day 0 passed (`onyx-demo-day-0`). Day 1 was never recorded. The deadline was 7 Dec 2026, 17:15:27 UTC, so the pool is ready to settle. An open day is not a pass.
+1. Open the realm: https://onyx.testnets.gno.land/r/g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f/commitments
+2. Open [`tavern-cycle`](https://onyx.testnets.gno.land/r/g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f/commitments:pool/tavern-cycle). One required day was recorded as a miss. The pool is settled. The person claimed 9.600000 UPLIFT. The treasury share of 0.400000 UPLIFT is claimed. Every step has a transaction hash below.
+3. Open [`tavern-demo`](https://onyx.testnets.gno.land/r/g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f/commitments:pool/tavern-demo). One person locked 10 UPLIFT. Day 0 passed (`tavern-demo-day-0-pass`). Day 1 is not recorded yet. The deadline is 31 Dec 2026, 16:59:59 UTC. Until a pass is recorded for day 1, that day does not count, because an open day is not a pass.
 
 On a local chain, one sitting:
 
@@ -54,21 +54,21 @@ On a local chain, one sitting:
 
 `demo/index.html` is the same story in the browser, in light and in dark. It links to the live realm.
 
-`demo/hackathon-demo.mp4` is 2 minutes 6 seconds. The first frame is the hook. Then the local gnoweb scoreboard, the live `onyx-cycle` pool, and the browser page in light and dark.
+`demo/hackathon-demo.mp4` is 2 minutes 6 seconds. The first frame is the hook. Then the local gnoweb scoreboard, a live settled pool, and the browser page in light and dark. The video was recorded on 6 Dec 2026 against the first testnet deploy (`gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments`, pools `onyx-cycle` and `onyx-demo`). The same code was redeployed on 15 Dec 2026 under the address above, with the same pool flow. The realm to judge is the one in this README.
 
 ## impact
 
-Operator Uplift has more than 2,000 users. They pick a goal and send a daily live photo. They are app users, not 2,000 addresses on this realm. The realm is the public testnet record those reviews can point at: one verdict string a day, and a commitment deposit under the same 96/4 rule as the Solidity escrow.
+Operator Uplift has 7,150 accounts. They pick a goal and send a daily live photo. They are app accounts, not 7,150 addresses on this realm. The realm is the public testnet record those reviews can point at: one verdict string a day, and a commitment deposit under the same 96/4 rule as the Solidity escrow.
 
-This is testnet only. The token is a faucet token. No real funds move. Public mainnet commitment deposits in the app are not open.
+The token is a test GRC20 that anyone can mint from the realm, on testnet and on mainnet, so it has no market value and no real funds move. Public commitment deposits in the Operator Uplift app are not open.
 
 ## what's next
 
 The reviewer that already checks photos can call `RecordProof` with the verdict string, one day at a time. The app keeps the photo. The realm keeps the hash and the deposit rule.
 
-A mainnet realm comes only after those public deposits are actually open. Until then the token stays a testnet faucet token.
+Gnome Tavern now asks for a gno.land mainnet deployment, so this realm ships to mainnet (chain `gnoland-1`) under the same address as the testnet build. The mainnet token is the same mintable test GRC20, with no market value. A mainnet realm does not open real money deposits in the app. Those stay closed until they are announced in the app.
 
-The onyx realm is the deployed build. Gno does not replace a package that already exists, and the owner key is not in this repo. The scoreboard and the settlement preview in this source are what `gnodev` renders. The live page is the render that was published with the transactions below. The pool rules are the same.
+The onyx realm at the address above is the deployed testnet build from this source. Gno does not replace a package that already exists, so a later change ships under a new path.
 
 ## how a pool works
 
@@ -101,32 +101,38 @@ Chain id `onyx-1`. Remote `https://rpc.onyx.testnets.gno.land:443`.
 
 | | |
 | --- | --- |
-| realm | `gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments` |
-| gnoweb | https://onyx.testnets.gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments |
-| escrow | `g1gg4tcn8uc4cvj9sh25t670yzc2hzxsz6mrdzkj` |
-| admin, treasury, verifier | `g1n658p8qjgzukct944h4xcphkueah8v5646gspy` |
-| token key | `gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments.UPLIFT` |
+| realm | `gno.land/r/g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f/commitments` |
+| gnoweb | https://onyx.testnets.gno.land/r/g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f/commitments |
+| escrow | `g1z48ff9002kuc7h5j50rvqrt64qjdhyyak62x64` |
+| admin, treasury, verifier | `g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f` |
+| token key | `gno.land/r/g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f/commitments.UPLIFT` |
 
-For this demo the same testnet address is the admin, the treasury, and the verifier. Supply is 20 UPLIFT. The escrow still holds the 10 UPLIFT locked in `onyx-demo`. The other 10 is the `onyx-cycle` claim of 9.6 plus the treasury share of 0.4, both received by that same address.
+For this demo the same testnet address is the admin, the treasury, and the verifier. Supply is 20 UPLIFT. The escrow holds the 10 UPLIFT locked in `tavern-demo`. The other 10 is the `tavern-cycle` claim of 9.6 plus the treasury share of 0.4, both received by that same address.
 
-| pool | state on 8 Dec 2026 |
+| pool | state on 15 Dec 2026 |
 | --- | --- |
-| `onyx-demo` | ready to settle. Deadline 7 Dec 2026 17:15:27 UTC. 10 UPLIFT, 1 person, 2 proof days, day 0 pass, day 1 open. |
-| `onyx-cycle` | settled, nobody finished. Deadline 6 Dec 2026 17:34:53 UTC. 1 proof day, recorded miss `onyx-cycle-miss`. Claimed 9.6. Treasury 0.4 claimed. |
+| `tavern-demo` | open. Deadline 31 Dec 2026 16:59:59 UTC. 10 UPLIFT, 1 person, 2 proof days, day 0 pass, day 1 not recorded yet. |
+| `tavern-cycle` | settled, nobody finished. Deadline 15 Dec 2026 03:03:05 UTC. 1 proof day, recorded miss `tavern-cycle-day-0-miss`. Claimed 9.6. Treasury 0.4 claimed. |
 
-Transaction hashes for the first pool, with the chain query for each:
+Every transaction of this deployment, with the chain query for each:
 
 | step | hash | query |
 | --- | --- | --- |
-| addpkg | `UjxpDQ2VnjzSoi51Ta6GTWBVy+FYsAca9fAwJ81LDLY=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x523c690d0d959e3cd2a22e754dae864d6055cbe158b0071af5f03027cd4b0cb6 |
-| Init | `dA7tDXi0eBwfrdchHWVr/ypYNh+I0I2rF82/cZqPAMs=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x740eed0d78b4781c1fadd7211d656bff2a58361f88d08dab17cdbf719a8f00cb |
-| OpenPool | `PsPex/ss4fkvM3aDck8+V0RQcBFd8OOVsvR6tTn4nTw=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x3ec3dec7fb2ce1f92f337683724f3e57445070115df0e395b2f47ab539f89d3c |
-| Mint | `4bg8r+6AcVIR64rSttvTlYP2YyZJ5qbwBJEhh1uzIbY=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xe1b83cafee80715211eb8ad2b6dbd39583f6632649e6a6f0049121875bb321b6 |
-| Approve | `4jEXuv9YG9lbWdtzp3z6kWVkwMHSoWGMEEGaiLS3ky4=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xe23117baff581bd95b59db73a77cfa916564c0c1d2a1618c10419a88b4b7932e |
-| CreateCommitment | `D/ASR134qYDiIEfiw0CVn40TGoDGqeIKY2kKiwvMeks=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x0ff012475df8a980e22047e2c340959f8d131a80c6a9e20a63690a8b0bcc7a4b |
-| RecordProof | `NhoAUvmgr5ZV3vIXNbc8on+8MlUe7ktLQ0qE8qdbAwM=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x361a0052f9a0af9655def21735b73ca27fbc32551eee4b4b434a84f2a75b0303 |
+| addpkg | `nnvF+w8ayYFOJjYp3MdnybvkmyKZPdbGvRiIpzka0JI=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x9e7bc5fb0f1ac9814e263629dcc767c9bbe49b22993dd6c6bd1888a7391ad092 |
+| Init | `pEVw/piKp7MJVdqPn5QwD8PtNdQhxMrvaMJFxLUjTNQ=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xa44570fe988aa7b30955da8f9f94300fc3ed35d421c4caef68c245c4b5234cd4 |
+| Mint | `fqRrSNRd//133MMgZ4/NMGNkT35cO79c+oGG1CemQ4w=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x7ea46b48d45dfffd77dcc320678fcd3063644f7e5c3bbf5cfa8186d427a6438c |
+| Approve | `PGzFs+JHR8WrIHpl7VNCK3Zf3pS/+C4stVrLcKkhDQI=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x3c6cc5b3e24747c5ab207a65ed53422b765fde94bff82e2cb55acb70a9210d02 |
+| OpenPool-cycle | `gD+cxRhhkfB6FJvF1zIfxZIJ/ZdfSAcVx4Esr9eWRZQ=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x803f9cc5186191f07a149bc5d7321fc59209fd975f480715c7812cafd7964594 |
+| Join-cycle | `cYapo6zzp2g+uSH2oG2ULsZIh9xd9QEHjVJZ7PgE7o4=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x7186a9a3acf3a7683eb921f6a06d942ec64887dc5df501078d5259ecf804ee8e |
+| Proof-cycle | `t8nmLRY7O++JaNumiiR7NFF/nCGAzwKFh48FEYQ9qEE=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xb7c9e62d163b3bef8968dba68a247b34517f9c2180cf0285878f0511843da841 |
+| OpenPool-demo | `yYOnnGWVnOSgNrC6OpeqpF2YOuVFPvxdnlFpP8dIchA=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xc983a79c65959ce4a036b0ba3a97aaa45d983ae5453efc5d9e51693fc7487210 |
+| Join-demo | `uI6fNYmGulygzaq6oWsZxGf2lhBWTyToWZ6kKdJLcQs=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xb88e9f358986ba5ca0cdaabaa16b19c467f69610564f24e8599ea429d24b710b |
+| Proof-demo | `/6hu+qBmXOZLZsw66W5mHgF4t8dXby8pMCyFPMdd77I=` | https://rpc.onyx.testnets.gno.land/tx?hash=0xffa86efaa0665ce64b66cc3ae96e661e0178b7c7576f2f29302c853cc75defb2 |
+| Settle-cycle | `cZ77AQRWAnQcwtI0WvvKbAPkgrJqopFbSKASyu8S3M0=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x719efb01045602741cc2d2345afbca6c03e482b26aa2915b48a012caef12dccd |
+| Claim-cycle | `YS6elnCb70muQQwAKwxCrywRm7HtMtMi/4xKe5I+9Ws=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x612e9e96709bef49ae410c002b0c42af2c119bb1ed32d322ff8c4a7b923ef56b |
+| ClaimTreasury-cycle | `Z1I8D7J9aUw1Bx7uStU57MA/bXeHBxYAuZYUKm9+4Lo=` | https://rpc.onyx.testnets.gno.land/tx?hash=0x67523c0fb27d694c35071eee4ad539ecc03f6d7787071600b996142a6f7ee0ba |
 
-`onyx-cycle` is later state on the same realm. Its result is the pool page above. This README does not invent a transaction hash for it.
+An earlier deploy of the same code, made on 6 Dec 2026, is still live at `gno.land/r/g1n658p8qjgzukct944h4xcphkueah8v5646gspy/commitments`. Its key was not kept, so this build was redeployed under a new address on 15 Dec 2026.
 
 ## what existed before
 
@@ -207,6 +213,18 @@ export TESTNET_KEY=uplift-testnet
 A package path that already exists cannot be replaced. The live realm stays the deployed build. A newer scoreboard would be a new path, after `Init`, and would not carry the pools above.
 
 Calls use `-chainid onyx-1` and `-remote https://rpc.onyx.testnets.gno.land:443`. `RecordProof` takes the goal id, the person, the day, the verdict string, and `true` or `false`.
+
+## deploy on mainnet
+
+Gnome Tavern requires the build on gno.land mainnet. Chain id `gnoland-1`, remote `https://rpc.gno.land:443`, gnoweb https://gno.land.
+
+The mainnet path is `gno.land/r/g1s0stkgw539yym4u3vvz5jeyhca77l9a9vnk57f/commitments`, the same address as the testnet build. Mainnet paths are permanent, and deploying locks a storage deposit on top of the gas fee.
+
+```sh
+TESTNET_REMOTE=https://rpc.gno.land:443 TESTNET_CHAINID=gnoland-1 ./scripts/deploy-testnet.sh
+```
+
+Then call `Init` with the treasury and verifier addresses, and add the mainnet link to the top of the hackathon entry.
 
 ## license
 
